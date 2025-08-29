@@ -16,6 +16,12 @@ const taskSchema = new mongoose.Schema({
     enum: ["en cours", "terminé"],
     default: "en cours",
   },
+  // 🔑 Lien vers l'utilisateur
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User", 
+    required: true
+  }
 }, {
   timestamps: true
 });
