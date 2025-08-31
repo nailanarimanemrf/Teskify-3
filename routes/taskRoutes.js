@@ -7,10 +7,16 @@ const router = express.Router();
 // ➕ Créer une tâche (protégée par JWT)
 router.post("/", auth, async (req, res) => {
   try {
+    const { title, description, deadline, priority } = req.body;
+
     const newTask = new Task({
-      ...req.body,
+      title,
+      description,
+      deadline,
+      priority: priority || "moyenne", // valeur par défaut
       user: req.user.id, // Associe la tâche à l'utilisateur connecté
     });
+
     await newTask.save();
     res.status(201).json(newTask);
   } catch (err) {
@@ -18,10 +24,22 @@ router.post("/", auth, async (req, res) => {
   }
 });
 
-// 📋 Récupérer les tâches de l'utilisateur connecté
+// 📋 Récupérer les tâches de l'utilisateur connecté avec filtres
 router.get("/", auth, async (req, res) => {
   try {
-    const tasks = await Task.find({ user: req.user.id });
+    const { q, status, sortBy } = req.query;
+    const query = { user: req.user.id };
+
+    // 🔎 filtre recherche par titre
+    if (q) query.title = { $regex: q, $options: "i" };
+
+    // 🎯 filtre par statut
+    if (status) query.status = status;
+
+    // 📅 tri : par deadline (par défaut) ou par date de création
+    const sort = sortBy === "createdAt" ? { createdAt: -1 } : { deadline: 1 };
+
+    const tasks = await Task.find(query).sort(sort);
     res.json(tasks);
   } catch (err) {
     res.status(500).json({ error: err.message });
